@@ -17,9 +17,9 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y \
             build-essential meson ninja-build pkg-config cmake git \
-            debhelper dpkg-dev wget curl xz-utils file \
+            debhelper dpkg-dev wget curl xz-utils file libxml2-dev \
             libwayland-dev libegl1-mesa-dev libgles2-mesa-dev \
-            libglib2.0-dev libcurl4-openssl-dev libxml2-dev \
+            libglib2.0-dev libcurl4-openssl-dev \
             libfreetype6-dev libfontconfig-dev libcairo2-dev libpango1.0-dev \
             libharfbuzz-dev libxkbcommon-dev libgdk-pixbuf-2.0-dev \
             librsvg2-dev libpng-dev libarchive-dev liblzma-dev libacl1-dev \
@@ -27,7 +27,7 @@ jobs:
 
       - name: Install newer wayland-protocols (>= 1.49)
         run: |
-          git clone --depth 1 https://gitlab.freedesktop.org/wayland/wayland-protocols.git /tmp/wayland-protocols
+          git clone --depth 1 --branch 1.49 https://gitlab.freedesktop.org/wayland/wayland-protocols.git /tmp/wayland-protocols
           meson setup /tmp/wp-build /tmp/wayland-protocols --prefix /usr
           meson compile -C /tmp/wp-build
           sudo meson install --no-rebuild -C /tmp/wp-build
