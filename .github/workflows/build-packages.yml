@@ -26,9 +26,12 @@ jobs:
             librsvg2-dev libpng-dev libarchive-dev liblzma-dev libacl1-dev \
             libtomlplusplus-dev nlohmann-json3-dev
 
-          sudo mkdir -p /usr/include/stb
-          curl -fsSL "https://raw.githubusercontent.com/nothings/stb/master/stb_image_resize2.h" -o /tmp/stb_image_resize2.h
-          sudo cp /tmp/stb_image_resize2.h /usr/include/stb/stb_image_resize2.h
+          sudo apt-get install -y libstb-dev || true
+          if [ ! -f /usr/include/stb/stb_image_resize2.h ]; then
+            git clone --depth 1 https://github.com/nothings/stb.git /tmp/stb
+            sudo mkdir -p /usr/include/stb
+            sudo cp /tmp/stb/*.h /usr/include/stb/
+          fi
           ls -la /usr/include/stb/stb_image_resize2.h
 
       - name: Install newer wayland-scanner and wayland-protocols (>= 1.49)
