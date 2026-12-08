@@ -16,7 +16,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y \
-            build-essential meson ninja-build pkg-config cmake \
+            build-essential meson ninja-build pkg-config cmake git \
             debhelper dpkg-dev wget curl xz-utils file \
             libwayland-dev libegl1-mesa-dev libgles2-mesa-dev \
             libglib2.0-dev libcurl4-openssl-dev libxml2-dev \
@@ -27,10 +27,8 @@ jobs:
 
       - name: Install newer wayland-protocols (>= 1.49)
         run: |
-          WP_VER="1.49.0"
-          curl -fsSL "https://gitlab.freedesktop.org/wayland/wayland-protocols/-/releases/${WP_VER}/downloads/wayland-protocols-${WP_VER}.tar.xz" -o /tmp/wp.tar.xz
-          tar -xf /tmp/wp.tar.xz -C /tmp
-          meson setup /tmp/wp-build "/tmp/wayland-protocols-${WP_VER}" --prefix /usr
+          git clone --depth 1 https://gitlab.freedesktop.org/wayland/wayland-protocols.git /tmp/wayland-protocols
+          meson setup /tmp/wp-build /tmp/wayland-protocols --prefix /usr
           meson compile -C /tmp/wp-build
           sudo meson install --no-rebuild -C /tmp/wp-build
 
