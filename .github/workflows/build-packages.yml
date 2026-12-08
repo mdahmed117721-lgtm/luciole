@@ -76,8 +76,41 @@ jobs:
       - name: Build .AppImage package
         run: |
           APPDIR="Luciole.AppDir"
+          rm -rf "$APPDIR"
           mkdir -p "$APPDIR"
           cp -a pkg-root/* "$APPDIR/"
+
+          DESKTOP_SRC="$(find "$APPDIR" -name "*.desktop" 2>/dev/null | head -n 1 || true)"
+          if [ -n "$DESKTOP_SRC" ]; then
+            cp "$DESKTOP_SRC" "$APPDIR/luciole.desktop"
+          else
+            cat <<'EOF' > "$APPDIR/luciole.desktop"
+            [Desktop Entry]
+            Type=Application
+            Name=Luciole
+            Exec=luciole
+            Icon=luciole
+            Categories=System;FileTools;FileManager;
+            Terminal=false
+            EOF
+          fi
+          sed -i "s/^Icon=.*/Icon=luciole/" "$APPDIR/luciole.desktop"
+
+          ICON_SRC="$(find "$APPDIR/usr/share/icons" -type f \( -name "*.png" -o -name "*.svg" \) 2>/dev/null | head -n 1 || true)"
+          if [ -n "$ICON_SRC" ]; then
+            EXT="${ICON_SRC##*.}"
+            cp "$ICON_SRC" "$APPDIR/luciole.${EXT}"
+            cp "$ICON_SRC" "$APPDIR/.DirIcon"
+          else
+            python3 -c 'import struct, zlib
+w, h = 64, 64
+raw = b"".join(b"\x00" + b"\x3b\x82\xf6\xff" * w for _ in range(h))
+def chunk(t, d): return struct.pack(">I", len(d)) + t + d + struct.pack(">I", zlib.crc32(t + d) & 0xffffffff)
+png = b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 6, 0, 0, 0)) + chunk(b"IDAT", zlib.compress(raw)) + chunk(b"IEND", b"")
+open("Luciole.AppDir/luciole.png", "wb").write(png)
+open("Luciole.AppDir/.DirIcon", "wb").write(png)'
+          fi
+
           cat <<'EOF' > "$APPDIR/AppRun"
           #!/usr/bin/env bash
           set -e
@@ -88,6 +121,8 @@ jobs:
           exec "${HERE}/usr/bin/luciole" "$@"
           EOF
           chmod +x "$APPDIR/AppRun"
+
+          ls -la "$APPDIR"
 
           wget -q "https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage" -O /tmp/appimagetool
           chmod +x /tmp/appimagetool
