@@ -102,13 +102,24 @@ jobs:
             cp "$ICON_SRC" "$APPDIR/luciole.${EXT}"
             cp "$ICON_SRC" "$APPDIR/.DirIcon"
           else
-            python3 -c 'import struct, zlib
-w, h = 64, 64
-raw = b"".join(b"\x00" + b"\x3b\x82\xf6\xff" * w for _ in range(h))
-def chunk(t, d): return struct.pack(">I", len(d)) + t + d + struct.pack(">I", zlib.crc32(t + d) & 0xffffffff)
-png = b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 6, 0, 0, 0)) + chunk(b"IDAT", zlib.compress(raw)) + chunk(b"IEND", b"")
-open("Luciole.AppDir/luciole.png", "wb").write(png)
-open("Luciole.AppDir/.DirIcon", "wb").write(png)'
+            python3 - <<'PYEOF'
+          import struct, zlib
+
+          w, h = 64, 64
+          raw = b"".join(b"\x00" + b"\x3b\x82\xf6\xff" * w for _ in range(h))
+
+          def chunk(t, d):
+              return struct.pack(">I", len(d)) + t + d + struct.pack(">I", zlib.crc32(t + d) & 0xFFFFFFFF)
+
+          png = (
+              b"\x89PNG\r\n\x1a\n"
+              + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 6, 0, 0, 0))
+              + chunk(b"IDAT", zlib.compress(raw))
+              + chunk(b"IEND", b"")
+          )
+          open("Luciole.AppDir/luciole.png", "wb").write(png)
+          open("Luciole.AppDir/.DirIcon", "wb").write(png)
+          PYEOF
           fi
 
           cat <<'EOF' > "$APPDIR/AppRun"
@@ -121,8 +132,6 @@ open("Luciole.AppDir/.DirIcon", "wb").write(png)'
           exec "${HERE}/usr/bin/luciole" "$@"
           EOF
           chmod +x "$APPDIR/AppRun"
-
-          ls -la "$APPDIR"
 
           wget -q "https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage" -O /tmp/appimagetool
           chmod +x /tmp/appimagetool
