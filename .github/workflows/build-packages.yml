@@ -1,0 +1,79 @@
+name: Build Luciole (.deb and .AppImage)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+
+jobs:
+  package:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Install build tools and dev libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            build-essential meson ninja-build pkg-config debhelper dpkg-dev wget file \
+            libwayland-dev wayland-protocols libegl1-mesa-dev libgles2-mesa-dev \
+            libglib2.0-dev libcurl4-openssl-dev libxml2-dev \
+            libfreetype6-dev fontconfig-dev libcairo2-dev libpango1.0-dev \
+            libharfbuzz-dev libxkbcommon-dev libgdk-pixbuf-2.0-dev \
+            librsvg2-dev libpng-dev libarchive-dev liblzma-dev libacl1-dev \
+            libtomlplusplus-dev nlohmann-json3-dev
+
+      - name: Configure and compile release binary
+        run: |
+          meson setup build-release --buildtype=release -Db_lto=true --prefix /usr
+          meson compile -C build-release luciole
+
+      - name: Stage install tree
+        run: |
+          DESTDIR="$(pwd)/pkg-root" meson install --no-rebuild -C build-release
+
+      - name: Build .deb package
+        run: |
+          VERSION="$(cat VERSION | tr -d '[:space:]')"
+          PKG_DIR="deb-pkg"
+          mkdir -p "$PKG_DIR/DEBIAN"
+          cp -a pkg-root/* "$PKG_DIR/"
+          cat <<EOF > "$PKG_DIR/DEBIAN/control"
+          Package: luciole
+          Version: ${VERSION:-0.1.0}
+          Section: utils
+          Priority: optional
+          Architecture: amd64
+          Maintainer: Md Mahin Hossain <noreply@example.com>
+          Description: Native Wayland file manager (Luciole)
+          EOF
+          dpkg-deb --build --root-owner-group "$PKG_DIR" "luciole_${VERSION:-0.1.0}_amd64.deb"
+
+      - name: Build .AppImage package
+        run: |
+          APPDIR="Luciole.AppDir"
+          mkdir -p "$APPDIR"
+          cp -a pkg-root/* "$APPDIR/"
+          cat <<'EOF' > "$APPDIR/AppRun"
+          #!/usr/bin/env bash
+          set -e
+          HERE="$(dirname "$(readlink -f "${0}")")"
+          export PATH="${HERE}/usr/bin:${PATH}"
+          export LD_LIBRARY_PATH="${HERE}/usr/lib:${HERE}/usr/lib/x86_64-linux-gnu:${LD_LIBRARY_PATH:-}"
+          export XDG_DATA_DIRS="${HERE}/usr/share:${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
+          exec "${HERE}/usr/bin/luciole" "$@"
+          EOF
+          chmod +x "$APPDIR/AppRun"
+
+          wget -q "https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage" -O /tmp/appimagetool
+          chmod +x /tmp/appimagetool
+          ARCH=x86_64 /tmp/appimagetool --appimage-extract-and-run "$APPDIR" "luciole-x86_64.AppImage"
+
+      - name: Upload .deb and .AppImage artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: luciole-linux-packages
+          path: |
+            *.deb
+            *.AppImage
