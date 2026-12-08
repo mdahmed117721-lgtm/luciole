@@ -16,7 +16,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y \
-            build-essential meson ninja-build pkg-config cmake git \
+            build-essential gcc-14 g++-14 meson ninja-build pkg-config cmake git \
             debhelper dpkg-dev wget curl xz-utils file libxml2-dev \
             libffi-dev libexpat1-dev \
             libwayland-dev libegl1-mesa-dev libgles2-mesa-dev \
@@ -28,7 +28,6 @@ jobs:
 
           sudo mkdir -p /usr/include/stb
           git clone --depth 1 https://github.com/nothings/stb.git /tmp/stb
-          find /tmp/stb -maxdepth 3 -name "stb_image_resize*.h"
           SRC_RESIZE="$(find /tmp/stb -maxdepth 3 -name "stb_image_resize2.h" | head -n 1)"
           test -n "$SRC_RESIZE" && sudo cp "$SRC_RESIZE" /usr/include/stb/stb_image_resize2.h
           ls -la /usr/include/stb/stb_image_resize2.h
@@ -46,6 +45,9 @@ jobs:
           sudo meson install --no-rebuild -C /tmp/wp-build
 
       - name: Configure and compile release binary
+        env:
+          CC: gcc-14
+          CXX: g++-14
         run: |
           meson setup build-release --buildtype=release -Db_lto=true --prefix /usr
           meson compile -C build-release luciole
