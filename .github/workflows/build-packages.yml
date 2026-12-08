@@ -1,4 +1,4 @@
-name: Build Luciole (.deb and .AppImage)
+name: Build Luciole (.deb)
 
 on:
   workflow_dispatch:
@@ -72,68 +72,10 @@ jobs:
           Description: Native Wayland file manager (Luciole)
           EOF
           dpkg-deb --build --root-owner-group "$PKG_DIR" "luciole_${VERSION:-0.1.0}_amd64.deb"
+          ls -lh *.deb
 
-      - name: Build .AppImage package
-        run: |
-          APPDIR="Luciole.AppDir"
-          rm -rf "$APPDIR"
-          mkdir -p "$APPDIR"
-          cp -a pkg-root/* "$APPDIR/"
-
-          if [ -f "$APPDIR/usr/share/applications/dev.noctalia.luciole.desktop" ]; then
-            cp "$APPDIR/usr/share/applications/dev.noctalia.luciole.desktop" "$APPDIR/dev.noctalia.luciole.desktop"
-          else
-            cat <<'EOF' > "$APPDIR/dev.noctalia.luciole.desktop"
-            [Desktop Entry]
-            Type=Application
-            Name=Luciole
-            Exec=luciole
-            Icon=dev.noctalia.luciole
-            Categories=System;FileTools;FileManager;
-            Terminal=false
-            EOF
-          fi
-
-          if [ -f "$APPDIR/usr/share/icons/hicolor/scalable/apps/dev.noctalia.luciole.svg" ]; then
-            cp "$APPDIR/usr/share/icons/hicolor/scalable/apps/dev.noctalia.luciole.svg" "$APPDIR/dev.noctalia.luciole.svg"
-            cp "$APPDIR/usr/share/icons/hicolor/scalable/apps/dev.noctalia.luciole.svg" "$APPDIR/.DirIcon"
-          else
-            python3 - <<'PYEOF'
-          import struct, zlib
-          w, h = 64, 64
-          raw = b"".join(b"\x00" + b"\x3b\x82\xf6\xff" * w for _ in range(h))
-          def chunk(t, d):
-              return struct.pack(">I", len(d)) + t + d + struct.pack(">I", zlib.crc32(t + d) & 0xFFFFFFFF)
-          png = (
-              b"\x89PNG\r\n\x1a\n"
-              + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 6, 0, 0, 0))
-              + chunk(b"IDAT", zlib.compress(raw))
-              + chunk(b"IEND", b"")
-          )
-          open("Luciole.AppDir/dev.noctalia.luciole.png", "wb").write(png)
-          open("Luciole.AppDir/.DirIcon", "wb").write(png)
-          PYEOF
-          fi
-
-          cat <<'EOF' > "$APPDIR/AppRun"
-          #!/usr/bin/env bash
-          set -e
-          HERE="$(dirname "$(readlink -f "${0}")")"
-          export PATH="${HERE}/usr/bin:${PATH}"
-          export LD_LIBRARY_PATH="${HERE}/usr/lib:${HERE}/usr/lib/x86_64-linux-gnu:${LD_LIBRARY_PATH:-}"
-          export XDG_DATA_DIRS="${HERE}/usr/share:${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
-          exec "${HERE}/usr/bin/luciole" "$@"
-          EOF
-          chmod +x "$APPDIR/AppRun"
-
-          wget -q "https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage" -O /tmp/appimagetool
-          chmod +x /tmp/appimagetool
-          ARCH=x86_64 /tmp/appimagetool --appimage-extract-and-run "$APPDIR" "luciole-x86_64.AppImage"
-
-      - name: Upload .deb and .AppImage artifacts
+      - name: Upload .deb artifact
         uses: actions/upload-artifact@v4
         with:
-          name: luciole-linux-packages
-          path: |
-            *.deb
-            *.AppImage
+          name: luciole-deb-package
+          path: "*.deb"
