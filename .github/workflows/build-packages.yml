@@ -19,7 +19,7 @@ jobs:
             build-essential meson ninja-build pkg-config debhelper dpkg-dev wget file \
             libwayland-dev wayland-protocols libegl1-mesa-dev libgles2-mesa-dev \
             libglib2.0-dev libcurl4-openssl-dev libxml2-dev \
-            libfreetype6-dev fontconfig-dev libcairo2-dev libpango1.0-dev \
+            libfreetype6-dev libfontconfig-dev libcairo2-dev libpango1.0-dev \
             libharfbuzz-dev libxkbcommon-dev libgdk-pixbuf-2.0-dev \
             librsvg2-dev libpng-dev libarchive-dev liblzma-dev libacl1-dev \
             libtomlplusplus-dev nlohmann-json3-dev
