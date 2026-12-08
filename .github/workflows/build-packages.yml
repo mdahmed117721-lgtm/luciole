@@ -80,44 +80,37 @@ jobs:
           mkdir -p "$APPDIR"
           cp -a pkg-root/* "$APPDIR/"
 
-          DESKTOP_SRC="$(find "$APPDIR" -name "*.desktop" 2>/dev/null | head -n 1 || true)"
-          if [ -n "$DESKTOP_SRC" ]; then
-            cp "$DESKTOP_SRC" "$APPDIR/luciole.desktop"
+          if [ -f "$APPDIR/usr/share/applications/dev.noctalia.luciole.desktop" ]; then
+            cp "$APPDIR/usr/share/applications/dev.noctalia.luciole.desktop" "$APPDIR/dev.noctalia.luciole.desktop"
           else
-            cat <<'EOF' > "$APPDIR/luciole.desktop"
+            cat <<'EOF' > "$APPDIR/dev.noctalia.luciole.desktop"
             [Desktop Entry]
             Type=Application
             Name=Luciole
             Exec=luciole
-            Icon=luciole
+            Icon=dev.noctalia.luciole
             Categories=System;FileTools;FileManager;
             Terminal=false
             EOF
           fi
-          sed -i "s/^Icon=.*/Icon=luciole/" "$APPDIR/luciole.desktop"
 
-          ICON_SRC="$(find "$APPDIR/usr/share/icons" -type f \( -name "*.png" -o -name "*.svg" \) 2>/dev/null | head -n 1 || true)"
-          if [ -n "$ICON_SRC" ]; then
-            EXT="${ICON_SRC##*.}"
-            cp "$ICON_SRC" "$APPDIR/luciole.${EXT}"
-            cp "$ICON_SRC" "$APPDIR/.DirIcon"
+          if [ -f "$APPDIR/usr/share/icons/hicolor/scalable/apps/dev.noctalia.luciole.svg" ]; then
+            cp "$APPDIR/usr/share/icons/hicolor/scalable/apps/dev.noctalia.luciole.svg" "$APPDIR/dev.noctalia.luciole.svg"
+            cp "$APPDIR/usr/share/icons/hicolor/scalable/apps/dev.noctalia.luciole.svg" "$APPDIR/.DirIcon"
           else
             python3 - <<'PYEOF'
           import struct, zlib
-
           w, h = 64, 64
           raw = b"".join(b"\x00" + b"\x3b\x82\xf6\xff" * w for _ in range(h))
-
           def chunk(t, d):
               return struct.pack(">I", len(d)) + t + d + struct.pack(">I", zlib.crc32(t + d) & 0xFFFFFFFF)
-
           png = (
               b"\x89PNG\r\n\x1a\n"
               + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 6, 0, 0, 0))
               + chunk(b"IDAT", zlib.compress(raw))
               + chunk(b"IEND", b"")
           )
-          open("Luciole.AppDir/luciole.png", "wb").write(png)
+          open("Luciole.AppDir/dev.noctalia.luciole.png", "wb").write(png)
           open("Luciole.AppDir/.DirIcon", "wb").write(png)
           PYEOF
           fi
